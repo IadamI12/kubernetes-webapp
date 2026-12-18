@@ -1,0 +1,66 @@
+apiVersion: v1
+data:
+  default.conf: |
+    server {
+        listen 80;
+        server_name _;
+
+        location / {
+            root /usr/share/nginx/html;
+            index index.html;
+            try_files $uri $uri/ /index.html;
+        }
+
+        location /api/ {
+            proxy_pass http://python-backend:32260/api/;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        }
+
+        location /health {
+            proxy_pass http://python-backend:32260/health;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+        }
+    }
+  index.html: |
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+      <meta charset="UTF-8" />
+      <title>Kubernetes Web Application</title>
+      <style>
+        body { font-family: Arial, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 16px; }
+        button { margin: 6px 0 6px 0; padding: 8px 14px; cursor: pointer; }
+        pre { background: #3131ab; padding: 14px; border-radius: 6px; overflow-x: auto; }
+      </style>
+    </head>
+    <body>
+      <h1>Kubernetes Web Application</h1>
+      <div>
+        <button onclick="callEndpoint('/api/message')">Get /api/message</button>
+        <button onclick="callEndpoint('/api/info')">Get /api/info</button>
+        <button onclick="callEndpoint('/api/compute?seconds=3')">Run /api/compute (3s)</button>
+      </div>
+      <h2>Output:</h2>
+      <pre id="out">Click a button :)</pre>
+      <script>
+        async function callEndpoint(path) {
+          const out = document.getElementById("out");
+          out.textContent = "Loading " + path + "...";
+          try {
+            const res = await fetch(path);
+            const text = await res.text();
+            out.textContent = "HTTP " + res.status + "\n" + text;
+          } catch (err) {
+            out.textContent = "Error: " + err;
+          }
+        }
+      </script>
+    </body>
+    </html>
+kind: ConfigMap
+metadata:
+  name: nginx-config
+  namespace: wr750f

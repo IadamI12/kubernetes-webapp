@@ -1,0 +1,6 @@
+apiVersion: v2
+name: wr750fHW
+description: Kubernetes webapp
+type: application
+version: 0.1.0
+appVersion: "1.0"

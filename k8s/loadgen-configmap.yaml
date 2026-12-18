@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: load-generator-config
+  namespace: wr750f
+data:
+  BACKEND_URL: "http://python-backend:32260"
+  REQUEST_INTERVAL: "5"
+  COMPUTE_DURATION: "3"
+  CONCURRENT_REQUESTS: "3"

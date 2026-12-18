@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: python-load-generator
+  namespace: wr750f
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: python-load-generator
+  template:
+    metadata:
+      labels:
+        app: python-load-generator
+    spec:
+      containers:
+        - name: load-generator
+          image: python-homework:2.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: APP_MODE
+              value: "load-generator"
+          envFrom:
+            - configMapRef:
+                name: load-generator-config
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi

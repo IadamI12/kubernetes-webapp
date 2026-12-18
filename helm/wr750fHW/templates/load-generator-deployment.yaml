@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: python-load-generator
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: python-load-generator
+spec:
+  replicas: {{ .Values.loadGenerator.replicas }}
+  selector:
+    matchLabels:
+      app: python-load-generator
+  template:
+    metadata:
+      labels:
+        app: python-load-generator
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/nginx-configmap.yaml") . | sha256sum }}
+    spec:
+      containers:
+        - name: python-load-generator
+          image: "{{ .Values.python.image.repository }}:{{ .Values.python.image.tag }}"
+          imagePullPolicy: {{ .Values.python.image.pullPolicy | default "IfNotPresent" }}
+          env:
+            - name: APP_MODE
+              value: "load-generator"
+          envFrom:
+            - configMapRef:
+                name: load-generator-config
+          resources:
+            requests:
+              cpu: {{ .Values.loadGenerator.resources.requests.cpu | quote }}
+              memory: {{ .Values.loadGenerator.resources.requests.memory | quote }}
+            limits:
+              cpu: {{ .Values.loadGenerator.resources.limits.cpu | quote }}
+              memory: {{ .Values.loadGenerator.resources.limits.memory | quote }}

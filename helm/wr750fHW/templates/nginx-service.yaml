@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-frontend
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: nginx-frontend
+spec:
+  type: {{ .Values.nginx.service.type | default "NodePort" }}
+  selector:
+    app: nginx-frontend
+  ports:
+    - name: http
+      port: {{ .Values.nginx.service.port | default 80 }}
+      targetPort: {{ .Values.nginx.port | default 80 }}
+      nodePort: {{ .Values.nginx.service.nodePort }}

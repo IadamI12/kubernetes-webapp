@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-frontend
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: nginx-frontend
+spec:
+  replicas: {{ .Values.nginx.replicas }}
+  selector:
+    matchLabels:
+      app: nginx-frontend
+  template:
+    metadata:
+      labels:
+        app: nginx-frontend
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/nginx-configmap.yaml") . | sha256sum }}
+    spec:
+      containers:
+        - name: nginx-frontend
+          image: "{{ .Values.nginx.image.repository }}:{{ .Values.nginx.image.tag }}"
+          imagePullPolicy: {{ .Values.nginx.image.pullPolicy | default "IfNotPresent" }}
+          ports:
+            - containerPort: {{ .Values.nginx.port | default 80 }}
+          volumeMounts:
+            - name: nginx-files
+              mountPath: /usr/share/nginx/html/index.html
+              subPath: index.html
+            - name: nginx-files
+              mountPath: /etc/nginx/conf.d/default.conf
+              subPath: default.conf
+          resources:
+            requests:
+              cpu: {{ .Values.nginx.resources.requests.cpu | quote }}
+              memory: {{ .Values.nginx.resources.requests.memory | quote }}
+            limits:
+              cpu: {{ .Values.nginx.resources.limits.cpu | quote }}
+              memory: {{ .Values.nginx.resources.limits.memory | quote }}
+      volumes:
+        - name: nginx-files
+          configMap:
+            name: nginx-config
+            items:
+              - key: index.html
+                path: index.html
+              - key: default.conf
+                path: default.conf

@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: python-backend
+  namespace: wr750f
+spec:
+  type: ClusterIP
+  selector:
+    app: python-backend
+  ports:
+    - port: 32260
+      targetPort: 5000

@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx-config
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: nginx-frontend
+data:
+  index.html: |-
+{{ .Files.Get "files/index.html" | indent 4 }}
+  default.conf: |-
+{{ .Files.Get "files/nginx.conf" | indent 4 }}

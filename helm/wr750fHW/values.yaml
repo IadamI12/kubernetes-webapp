@@ -1,0 +1,56 @@
+python:
+  image:
+    repository: python-homework
+    tag: "1.0"
+    pullPolicy: IfNotPresent
+  replicas: 2
+  port: 5000
+  service:
+    type: ClusterIP
+    port: 32260
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+    limits:
+      cpu: "500m"
+      memory: "256Mi"
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 50
+
+nginx:
+  image:
+    repository: nginx
+    tag: alpine
+    pullPolicy: IfNotPresent
+  replicas: 1
+  port: 80
+  service:
+    type: NodePort
+    port: 80
+    nodePort: 32261
+  resources:
+    requests:
+      cpu: "50m"
+      memory: "64Mi"
+    limits:
+      cpu: "250m"
+      memory: "128Mi"
+
+loadGenerator:
+  replicas: 1
+  resources:
+    requests:
+      cpu: "50m"
+      memory: "64Mi"
+    limits:
+      cpu: "200m"
+      memory: "128Mi"
+  config:
+    backendUrl: "http://python-backend:32260"
+    requestInterval: "3"
+    computeDuration: "5"
+    concurrentRequests: "3"

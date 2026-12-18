@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: load-generator-config
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: python-load-generator
+data:
+  BACKEND_URL: {{ .Values.loadGenerator.config.backendUrl | quote }}
+  REQUEST_INTERVAL: {{ .Values.loadGenerator.config.requestInterval | quote }}
+  COMPUTE_DURATION: {{ .Values.loadGenerator.config.computeDuration | quote }}
+  CONCURRENT_REQUESTS: {{ .Values.loadGenerator.config.concurrentRequests | quote }}

@@ -1435,6 +1435,7 @@ A -
 helm lint ./helm/wr750fHW
 ```
 ![alt text](resources/image-31.png)
+
 B - 
 ```bash
 helm template wr750f-webapp ./helm/wr750fHW --namespace wr750f

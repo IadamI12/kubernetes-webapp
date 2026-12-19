@@ -3,10 +3,10 @@
 ## 0.1 Rövid összefoglaló
 
 Ez a projekt egy kétszintű webalkalmazás, amely egy helyi kind Kubernetes klaszterben, a wr750f névtérben fut. A megoldás fő komponensei:
-  > Nginx frontend: ConfigMap-alapú statikus HTML felületet szolgál ki, és reverse proxyként továbbítja az `/api/` és `/health` kéréseket a backend felé (`NodePort: 32261`)
-  > Python backend: JSON végpontokat (`/api/message`, `/api/info`, `/api/compute`, `/health`) biztosít `ClusterIP: 32260` Service mögött, kezdetben 2 replikával, CPU-alapú HPA-val (`2–5` replika, `50%` target)
-  > Python load generator: ugyanabból a Docker image-ből indul `APP_MODE=load-generator` módban, és ConfigMapből vezérelt terhelést generál közvetlenül a backend Service felé.
-  > Helm chart és `deploy.sh`: az összes Kubernetes erőforrás automatizált telepítését, frissítését és eltávolítását biztosítja.
+  - Nginx frontend: ConfigMap-alapú statikus HTML felületet szolgál ki, és reverse proxyként továbbítja az `/api/` és `/health` kéréseket a backend felé (`NodePort: 32261`)
+  - Python backend: JSON végpontokat (`/api/message`, `/api/info`, `/api/compute`, `/health`) biztosít `ClusterIP: 32260` Service mögött, kezdetben 2 replikával, CPU-alapú HPA-val (`2–5` replika, `50%` target)
+  - Python load generator: ugyanabból a Docker image-ből indul `APP_MODE=load-generator` módban, és ConfigMapből vezérelt terhelést generál közvetlenül a backend Service felé.
+  - Helm chart és `deploy.sh`: az összes Kubernetes erőforrás automatizált telepítését, frissítését és eltávolítását biztosítja.
 
 ## 0.2 Architektúra diagram
 
@@ -697,7 +697,7 @@ kubectl logs -n wr750f -l app=python-load-generator --tail=20
 ![alt text](resources/image-12.png)
 Itt szuperül látszódik ugye, a backend-ben a különböző pod nevek, hisz így osztják meg a terhelést.
 
-### 4.4 loadgen kísérletek:
+### 4.4 Loadgen kísérletek:
 
 A load-generator-config ConfigMap paramétereinek (REQUEST_INTERVAL, COMPUTE_DURATION, CONCURRENT_REQUESTS) módosításával jól elkülöníthetők a terhelési szintek, a kód és image módosítása nélkül.
 Mivel a konténer indításakor kapja meg a környezeti változókat a ConfigMap-ből, minden ConfigMap-frissítés (kubectl apply) után kubectl rollout restart deployment/python-load-generator -n wr750f parancsot futtattam, ahogy a feladatkiírás kérte ugye.
@@ -784,19 +784,19 @@ kubectl get deploy -n wr750f -o custom-columns=NAME:.metadata.name,CPU_REQ:.spec
 A feladatkiírásnak megfelelő értékeket láthatjuk, így biztosak lehetünk abban, hogy jól állítottuk be az értékeket. A terhelést is láthatjuk, még a high load-ot hagytam rajta az előző feladatból, ezért ilyen magas ugye.
 
 ### 5 kérdésre a válaszok:
-9.	What is the difference between CPU requests and CPU limits?
-  -request: az amit a Scheduler a Pod elhelyezésekor garantáltan lefoglal a node-on, amihez a HPA a kihasználtságot viszonyítja .-limit: a felső korlát, amit a konténer futás közben nem léphet túl
-10.	What happens when a container tries to consume more CPU than its limit?
+9. **What is the difference between CPU requests and CPU limits?**
+  request: az amit a Scheduler a Pod elhelyezésekor garantáltan lefoglal a node-on, amihez a HPA a kihasználtságot viszonyítja ; limit: a felső korlát, amit a konténer futás közben nem léphet túl
+10.	**What happens when a container tries to consume more CPU than its limit?**
   CPU throttling -> lassabb végrehajtása lesz a mműveleteknek, de a Pod életben marad attól még
-11.	What happens when a container exceeds its memory limit?
+11.	**What happens when a container exceeds its memory limit?**
   mivel ezt nem lehet visszavogni -> ezért a kernel kilövi a konténert, a Pod újraindul
-12.	Why are CPU requests important for HPA?
+12.	**Why are CPU requests important for HPA?**
   mivel a kihasználtság számítása: használat/request, ezért nélküle nem lenne mihez viszonyítani, nem lehetne skálázni
-13.	Which component should consume most of the CPU during the high-load experiment?
+13.	**Which component should consume most of the CPU during the high-load experiment?**
   hát a python-backendnek a Podjai, hiszen ott megy a számítás végbe (/api/compute)
 
 # 6. - HPA
-Már a tárgy imsc feladatán belül találkoztam ezzel, így röviden leírom a tudásomat:
+Már a tárgy iMSc feladatán belül találkoztam ezzel, így röviden leírom a tudásomat:
 A HPA a target Deployment Podjainak tényleges CPU-használatát a konténerek beállított CPU requests értékéhez (100m) viszonyítva számolja ki százalékban. Ha például a Pod átlagosan 250m CPU-t használ a 100m request mellett, az 250% kihasználtságot jelent az 50%-os cél (averageUtilization: 50) helyett, ezért a HPA új replikákat indít, hogy elossza a terhelést és lejjebb vigye az átlagos kihasználtságot; amint a terhelés csökken és az átlag a küszöb alá esik, az ablak lejártával visszaskáláz minReplicas: 2-re.
 
 Ezen tudás fényében, létre is hozom a manifest file-t a megfelelő paraméterekkel:
@@ -972,7 +972,7 @@ Mint ahogy láthatjuk, mint az előző feladatban a Pod törlődött, és helyet
 
 ### 8.1 - Nginx config módosítása
 
-Először is nano-val átírtam a webpaget, raktam bele egy <h3>-ak közötti szöveget, hogy jól lehessen látni a különbséget.
+Először is nano-val átírtam a webpaget, raktam bele egy header3-ak közötti szöveget, hogy jól lehessen látni a különbséget.
 Ezek után updateltem a ConfigMapot és rolloutoltam, és megörökítettem a különbséget (felső oldal régi -> alsó oldal változtatott)
 
 ```bash
@@ -1021,6 +1021,7 @@ Mint láthatjuk, a verziő magától átíródott 2-re:
 
 A megfigyelő ablakban ezt láthatjuk:
 ![alt text](resources/image-27.png)
+
 A rolling update során a Deployment új ReplicaSetet hoz létre a 2.0 taggel, a régit fokozatosan leskálázza. Az alapértelmezett stratégia szerint  két replikánál egy extra Pod indulhat, és egyszerre legfeljebb 0 Pod lehet elérhetetlen, így a szolgáltatás nem áll le.
 
 ### 8.3 - Load generator módosítása
@@ -1434,10 +1435,10 @@ A -
 helm lint ./helm/wr750fHW
 ```
 ![alt text](resources/image-31.png)
+B - 
 ```bash
 helm template wr750f-webapp ./helm/wr750fHW --namespace wr750f
 ```
-B - 
 ![alt text](resources/image-32.png)
 
 C - 
@@ -1497,7 +1498,7 @@ Mint ahogyan látjuk, az elvártnak megfelelően telepedett, a REVISION = 1 lett
 # 10. Ellenőrzés
 
 ## Teszt	-> Melyik feladatrész
-Az adott funkciókat mind kipipálja a programom, a nyilak jobb oldalán lévő fejezetben:
+Az adott funkciókat mind kipipálja a programom, ezeket lehet ellenőrizni az adott fejezetekben:
 
 | Teszt | Tartalom | Melyik feladatrész |
 | :--- | :--- | :--- |
